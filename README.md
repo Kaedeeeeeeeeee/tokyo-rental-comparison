@@ -2,6 +2,8 @@
 
 一个静态 HTML 房源对照工具，收录 13 套东京租房候选和 243 张本地图片。
 
+在线访问：[tokyo-rental-comparison.vercel.app](https://tokyo-rental-comparison.vercel.app)
+
 ## 功能
 
 - 表格与卡片两种浏览方式
