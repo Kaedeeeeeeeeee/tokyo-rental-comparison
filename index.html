@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>东京租房候选</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>东京租房候选</h1>
+    <label class="search-field" for="searchInput">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+      <input id="searchInput" type="search" autocomplete="off" placeholder="搜索房源、车站或地址">
+    </label>
+    <div class="dataset-count" id="datasetCount"></div>
+  </header>
+
+  <main>
+    <section class="toolbar" aria-label="房源筛选与排序">
+      <label class="control-group">
+        <span>户型</span>
+        <select id="layoutFilter"><option value="">全部</option></select>
+      </label>
+      <label class="control-group">
+        <span>月度总支出</span>
+        <select id="monthlyFilter">
+          <option value="">不限</option>
+          <option value="120000">≤ ¥120,000</option>
+          <option value="130000">≤ ¥130,000</option>
+          <option value="140000">≤ ¥140,000</option>
+          <option value="150000">≤ ¥150,000</option>
+          <option value="160000">≤ ¥160,000</option>
+        </select>
+      </label>
+      <label class="control-group">
+        <span>面积</span>
+        <select id="areaFilter">
+          <option value="">不限</option>
+          <option value="25">≥ 25㎡</option>
+          <option value="28">≥ 28㎡</option>
+          <option value="30">≥ 30㎡</option>
+          <option value="35">≥ 35㎡</option>
+        </select>
+      </label>
+      <button class="quiet-button" id="resetButton" type="button">重置</button>
+      <div class="toolbar-spacer"></div>
+      <label class="sort-control">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4v16m0 0-3-3m3 3 3-3M16 20V4m0 0-3 3m3-3 3 3"></path></svg>
+        <select id="sortSelect">
+          <option value="monthly-asc">月度总支出从低到高</option>
+          <option value="monthly-desc">月度总支出从高到低</option>
+          <option value="initial-asc">初期费用从低到高</option>
+          <option value="area-desc">面积从大到小</option>
+          <option value="age-asc">房龄从新到旧</option>
+          <option value="walk-asc">最近车站步行时间</option>
+        </select>
+      </label>
+      <div class="view-toggle" role="group" aria-label="显示方式">
+        <button class="active" id="tableViewButton" type="button" aria-pressed="true">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"></rect><path d="M3 9h18M9 4v16"></path></svg>
+          对照表
+        </button>
+        <button id="cardViewButton" type="button" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"></rect><path d="M3 10h18M10 10v10"></path></svg>
+          卡片
+        </button>
+      </div>
+    </section>
+
+    <section class="results-line sr-only" aria-live="polite">
+      <strong id="resultCount"></strong>
+      <span>点击图片可浏览整套相册；勾选房源可并排对比。</span>
+    </section>
+
+    <section class="table-shell" id="tableView" aria-label="房源对照表">
+      <div class="table-scroller">
+        <table class="listing-table">
+          <thead>
+            <tr>
+              <th class="select-col"><span class="sr-only">选择</span></th>
+              <th class="photos-col">图片（点击查看大图）</th>
+              <th class="name-col">房源名称</th>
+              <th data-sort="rent">月租</th>
+              <th>管理费</th>
+              <th class="accent-heading" data-sort="monthlyTotal">月度总支出</th>
+              <th data-sort="initialCost" title="按 SUUMO 已公开项目估算，不含未注明费用">初期费用（估算）</th>
+              <th>户型</th>
+              <th data-sort="area">面积</th>
+              <th data-sort="ageYears">房龄</th>
+              <th>楼层</th>
+              <th>朝向</th>
+              <th class="access-col">地址 / 交通</th>
+              <th>可入住</th>
+              <th>中介 / 提供方</th>
+            </tr>
+          </thead>
+          <tbody id="listingRows"></tbody>
+        </table>
+      </div>
+      <div class="scroll-hint"><span aria-hidden="true">横向滚动查看更多参数 →</span><span>初期费用为公开项目估算，不含未注明费用</span></div>
+    </section>
+
+    <section class="card-grid hidden" id="cardView" aria-label="房源卡片"></section>
+    <section class="empty-state hidden" id="emptyState">
+      <h2>没有符合条件的房源</h2>
+      <p>调整筛选范围或清空搜索条件后再看看。</p>
+      <button class="primary-button" id="emptyResetButton" type="button">清空筛选</button>
+    </section>
+  </main>
+
+  <aside class="compare-tray hidden" id="compareTray" aria-label="已选择的房源">
+    <div class="compare-summary">已选择 <strong id="selectedCount">0</strong> / 4 套房源</div>
+    <div class="compare-items" id="compareItems"></div>
+    <button class="quiet-button" id="clearCompareButton" type="button">清空</button>
+    <button class="primary-button" id="openCompareButton" type="button">对比所选房源</button>
+  </aside>
+
+  <div class="modal-backdrop hidden" id="galleryBackdrop">
+    <section class="gallery-modal" role="dialog" aria-modal="true" aria-labelledby="galleryTitle">
+      <button class="icon-button close-button" id="closeGalleryButton" type="button" aria-label="关闭图片预览">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"></path></svg>
+      </button>
+      <div class="gallery-media">
+        <div class="image-stage">
+          <img id="galleryImage" alt="">
+          <div class="image-counter" id="galleryCounter"></div>
+          <button class="gallery-arrow prev" id="prevImageButton" type="button" aria-label="上一张图片">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"></path></svg>
+          </button>
+          <button class="gallery-arrow next" id="nextImageButton" type="button" aria-label="下一张图片">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"></path></svg>
+          </button>
+        </div>
+        <div class="filmstrip" id="filmstrip"></div>
+        <div class="keyboard-hint">← → 切换图片 · Esc 关闭</div>
+      </div>
+      <aside class="detail-panel">
+        <h2 id="galleryTitle"></h2>
+        <div class="detail-price" id="detailPrice"></div>
+        <div class="price-breakdown" id="priceBreakdown"></div>
+        <div class="key-facts" id="keyFacts"></div>
+        <div class="location-block" id="locationBlock"></div>
+        <div class="point-block" id="pointBlock"></div>
+        <h3>详细参数</h3>
+        <dl class="detail-list" id="detailList"></dl>
+        <div class="detail-actions">
+          <a class="outline-button" id="openSuumoLink" target="_blank" rel="noreferrer">打开 SUUMO</a>
+          <button class="primary-button" id="modalCompareButton" type="button">加入对比</button>
+        </div>
+      </aside>
+    </section>
+  </div>
+
+  <div class="modal-backdrop hidden" id="compareBackdrop">
+    <section class="compare-modal" role="dialog" aria-modal="true" aria-labelledby="compareTitle">
+      <header>
+        <div>
+          <h2 id="compareTitle">房源参数对比</h2>
+          <p>横向查看已选择房源的差异。</p>
+        </div>
+        <button class="icon-button" id="closeCompareButton" type="button" aria-label="关闭对比">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"></path></svg>
+        </button>
+      </header>
+      <div class="compare-table-wrap" id="compareTableWrap"></div>
+    </section>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
